@@ -154,6 +154,8 @@ docker run --rm -v /path/to/models:/models:ro ghcr.io/algebrainx/airgap-llm scan
 ```
 
 The image contains only Python and this tool, runs as a non-root user and needs no network access.
+
+**Windows:** in PowerShell write `${PWD}` instead of `$PWD`. In Git Bash set `MSYS_NO_PATHCONV=1` and mount `$(pwd -W)`, otherwise Docker may mount an empty folder.
 Build it yourself with `docker build -t airgap-llm .`.
 
 ## License
