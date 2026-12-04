@@ -145,6 +145,17 @@ python -m unittest discover -s tests
 Tests build all fixtures at runtime. The malicious pickle test proves with a sentinel
 that nothing is executed.
 
+## Docker
+
+A ready-made image is published on the GitHub Container Registry:
+
+```sh
+docker run --rm -v /path/to/models:/models:ro ghcr.io/algebrainx/airgap-llm scan /models
+```
+
+The image contains only Python and this tool, runs as a non-root user and needs no network access.
+Build it yourself with `docker build -t airgap-llm .`.
+
 ## License
 
 MIT, see [LICENSE](LICENSE). Deutsche Kurzfassung: [README.de.md](README.de.md).
