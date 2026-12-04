@@ -92,10 +92,11 @@ Each line is the SHA-256, one space, the `*` binary-mode marker and the relative
 slashes. `sha256sum -c models.sha256` (GNU coreutils, run inside the model directory) reads it as is;
 this is covered by a test that runs the real tool. `verify` also accepts the text-mode form with two
 spaces instead of ` *`. File names containing a backslash, newline or CR use GNU's escaping (the line
-starts with `\`, and the name uses `\`, `
-`, ``). Sizes are not stored per line because `sha256sum`
-rejects extra columns. The manifest file itself and symlinks are excluded. `#` lines are comments for
-`verify`; GNU `sha256sum -c` ignores them since coreutils 8.x as well (tested with 8.32 and the Debian 12 version).
+starts with a backslash, and the name uses `\\` for a backslash, `\n` for a newline and `\r` for CR).
+Sizes are not stored per line because `sha256sum` rejects extra columns. The manifest file itself and
+symlinks are excluded. The `#` header lines are comments for `verify`; `sha256sum -c` skips them as
+unparsable lines (do not combine it with `--strict`). Tested with GNU coreutils 8.32 (Git Bash on Windows)
+and the version in Debian 12.
 
 ```
 $ python airgap.py verify models.sha256
