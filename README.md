@@ -79,10 +79,23 @@ port number only, so another program on 8080 shows up as "llama.cpp server".
 
 ### `manifest` / `verify`
 
-Manifest format: `#` comment header (file count, total bytes), then
-`sha256hex  relative/path` lines with two spaces and forward slashes, which
-`sha256sum -c models.sha256` also understands. Sizes are not stored per line,
-because `sha256sum` rejects extra columns. The manifest file itself is excluded.
+Manifest format, one line per file after a `#` comment header (file count, total bytes):
+
+```text
+# airgap-llm manifest v1 - sha256sum -c compatible
+# files: 2  bytes: 4004
+<64 hex digits> *a.gguf
+<64 hex digits> *sub/b.bin
+```
+
+Each line is the SHA-256, one space, the `*` binary-mode marker and the relative path with forward
+slashes. `sha256sum -c models.sha256` (GNU coreutils, run inside the model directory) reads it as is;
+this is covered by a test that runs the real tool. `verify` also accepts the text-mode form with two
+spaces instead of ` *`. File names containing a backslash, newline or CR use GNU's escaping (the line
+starts with `\`, and the name uses `\`, `
+`, ``). Sizes are not stored per line because `sha256sum`
+rejects extra columns. The manifest file itself and symlinks are excluded. `#` lines are comments for
+`verify`; GNU `sha256sum -c` ignores them since coreutils 8.x as well (tested with 8.32 and the Debian 12 version).
 
 ```
 $ python airgap.py verify models.sha256
