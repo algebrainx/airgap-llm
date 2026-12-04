@@ -329,7 +329,44 @@ class TestManifest(TmpCase):
         self.assertNotIn("models.sha256", text.split("\n", 2)[2])  # not self-listed
         entries = airgap.parse_manifest(text)
         self.assertEqual(set(entries), {"a.gguf", "sub/b.bin"})
-        self.assertIn("  a.gguf", text)
+        self.assertIn(" *a.gguf", text)
+
+    def test_text_mode_two_space_lines_still_parse(self):
+        digest = "0" * 64
+        self.assertEqual(airgap.parse_manifest("%s  x/y.bin\n" % digest), {"x/y.bin": digest})
+        self.assertEqual(airgap.parse_manifest("%s *x/y.bin\r\n" % digest), {"x/y.bin": digest})
+
+    def test_escape_roundtrip(self):
+        for name in ("plain.bin", "a\\b.bin", "line\nbreak", "cr\rx", "\\n literal"):
+            esc, enc = airgap._escape_name(name)
+            self.assertEqual(airgap._unescape_name(enc), name)
+            if esc:
+                self.assertEqual(airgap.parse_manifest("%s%s *%s\n" % (esc, "a" * 64, enc)),
+                                 {name: "a" * 64})
+
+    @unittest.skipUnless(shutil.which("sha256sum"), "sha256sum not installed")
+    def test_sha256sum_check_accepts_manifest(self):
+        import subprocess
+        names = ["a space.bin", "ünï-cödé.gguf", "-dash.bin", "#hash.bin",
+                 "sub dir/x y.bin", "'quote'.bin", "100%.bin"]
+        if os.name != "nt":  # characters that are illegal in Windows file names
+            names += ["back\\slash.bin", "new\nline.bin", "star*.bin", "tab\tname.bin"]
+        for i, n in enumerate(names):
+            self.write("models/" + n, b"content %d\r\nwith crlf" % i)
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(airgap.main(["manifest", self.p("models"), "-o", self.m, "-q"]), 0)
+
+        def check():
+            return subprocess.run(["sha256sum", "-c", "models.sha256"], cwd=self.p("models"),
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        r = check()
+        out = r.stdout.decode("utf-8", "replace") + r.stderr.decode("utf-8", "replace")
+        self.assertEqual(r.returncode, 0, out)
+        self.assertEqual(out.count(": OK"), len(names) + 2, out)
+        # and a modified file is rejected by the real tool as well as by verify
+        self.write("models/a space.bin", b"tampered")
+        self.assertNotEqual(check().returncode, 0)
+        self.assertEqual(self.verify()[0], 1)
 
     def test_all_ok(self):
         code, st = self.verify()

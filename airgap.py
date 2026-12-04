@@ -635,11 +635,36 @@ def scan_dir(root):
 # manifest / verify
 # --------------------------------------------------------------------------
 
-# Manifest format: '#' comment lines, then 'sha256hex  relative/path' lines
-# (two spaces, forward slashes) - exactly what `sha256sum -c` reads. Sizes are
+# Manifest format: '#' comment lines, then one 'sha256hex *relative/path' line
+# per file: 64 hex digits, one space, '*' (binary mode marker), the path with
+# forward slashes. This is what GNU `sha256sum -c` reads; the reader here also
+# accepts the text-mode form with two spaces. File names containing a
+# backslash, newline or CR use GNU's escaping: the line starts with a backslash
+# and the name has \\ for backslash, \n for newline and \r for CR. Sizes are
 # not stored per line (sha256sum would reject extra columns); the header
 # comment carries file count and total bytes.
-MANIFEST_RE = re.compile(r"^([0-9a-fA-F]{64}) [ *](.+)$")
+MANIFEST_RE = re.compile(r"^(\\?)([0-9a-fA-F]{64}) [ *](.+)$")
+
+
+def _escape_name(name):
+    """Return (line_prefix, name) escaped the way GNU coreutils expects."""
+    if "\\" in name or "\n" in name or "\r" in name:
+        return "\\", (name.replace("\\", "\\\\").replace("\n", "\\n")
+                      .replace("\r", "\\r"))
+    return "", name
+
+
+def _unescape_name(name):
+    out, i = [], 0
+    table = {"\\": "\\", "n": "\n", "r": "\r"}
+    while i < len(name):
+        if name[i] == "\\" and i + 1 < len(name) and name[i + 1] in table:
+            out.append(table[name[i + 1]])
+            i += 2
+        else:
+            out.append(name[i])
+            i += 1
+    return "".join(out)
 
 
 def sha256_file(path, chunk=1 << 20, progress=None):
@@ -682,19 +707,22 @@ def make_manifest(root, out_path=None, log=None):
         full = os.path.join(root, rel)
         if log:
             log("[%d/%d] %s (%d bytes)" % (i, len(files), rel, os.path.getsize(full)))
-        lines.append("%s  %s" % (sha256_file(full), rel))
+        esc, name = _escape_name(rel)
+        lines.append("%s%s *%s" % (esc, sha256_file(full), name))
     return "\n".join(lines) + "\n"
 
 
 def parse_manifest(text):
     entries = {}
-    for line in text.splitlines():
-        line = line.rstrip("\r")
+    for line in text.split("\n"):
+        if line.endswith("\r") and not line.startswith("\\"):
+            line = line[:-1]  # tolerate CRLF manifests (escaped names never end in a raw CR)
         if not line.strip() or line.startswith("#"):
             continue
         m = MANIFEST_RE.match(line)
         if m:
-            entries[m.group(2)] = m.group(1).lower()
+            name = _unescape_name(m.group(3)) if m.group(1) else m.group(3)
+            entries[name] = m.group(2).lower()
     return entries
 
 

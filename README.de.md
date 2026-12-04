@@ -12,7 +12,7 @@ Python 3.8+) für alle, die LLMs offline oder privat betreiben.
   Pickle-Dateien (`.bin`, `.pt`, `.ckpt`, ...) auf gefährliche Imports (ohne sie zu
   laden), Skripte im Modellordner, `auto_map` in `config.json`.
 - `manifest DIR -o models.sha256` und `verify models.sha256 [DIR]` - SHA-256-Manifest
-  (kompatibel mit `sha256sum -c`), meldet OK / MODIFIED / MISSING / NEW.
+  (Zeilen `sha256 *pfad`, kompatibel mit `sha256sum -c`; Format siehe README.md), meldet OK / MODIFIED / MISSING / NEW.
 
 Alles ist nur lesend; nichts wird ausgeführt oder entpickelt.
 
