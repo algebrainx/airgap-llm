@@ -5,6 +5,7 @@ Python 3.8+) für alle, die LLMs offline oder privat betreiben.
 
 - `check` - Checkliste (PASS/WARN/FAIL): Offline-Flags, Telemetrie abgeschaltet,
   Cloud-API-Keys in der Umgebung (Werte werden nie angezeigt), Internet erreichbar?
+  Mit `--strict` (auch bei `scan`) endet der Lauf auch bei WARN mit Exit-Code 1, z. B. für CI.
 - `env [--shell sh|powershell|cmd]` - gibt die Zeilen zum Setzen aller Variablen aus.
 - `listen` - findet LLM-Server (Ollama, llama.cpp, LM Studio, vLLM, ...) und prüft,
   ob sie nur auf `127.0.0.1` oder im ganzen Netzwerk lauschen.

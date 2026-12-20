@@ -20,10 +20,10 @@ python airgap-llm/airgap.py --help     # or copy airgap.py anywhere
 
 | Command | What it does | Exit code 1 when |
 |---|---|---|
-| `airgap.py check [--json] [--no-network]` | PASS/WARN/FAIL checklist: offline flags, telemetry opt-outs, cloud API keys in env (names only, never values), outbound TCP test to 1.1.1.1:443 (2 s) | any FAIL (a variable explicitly enables tracing/telemetry/online mode) |
+| `airgap.py check [--json] [--no-network] [--strict]` | PASS/WARN/FAIL checklist: offline flags, telemetry opt-outs, cloud API keys in env (names only, never values), outbound TCP test to 1.1.1.1:443 (2 s) | any FAIL (a variable explicitly enables tracing/telemetry/online mode); with `--strict` also any WARN |
 | `airgap.py env [--shell sh\|powershell\|cmd]` | Prints lines that set every offline + telemetry-off variable | never |
 | `airgap.py listen [--json]` | Finds known LLM servers via `ss -ltn` / `netstat -an` and checks their bind address | never (WARN is informational) |
-| `airgap.py scan DIR [--json]` | Judges model files, scripts and `config.json` under DIR | any FAIL |
+| `airgap.py scan DIR [--json] [--strict]` | Judges model files, scripts and `config.json` under DIR | any FAIL (`--strict`: also any WARN) |
 | `airgap.py manifest DIR [-o models.sha256] [-q]` | Writes SHA-256 manifest, progress on stderr | never |
 | `airgap.py verify MANIFEST [DIR] [--json] [-v] [-q]` | Re-hashes and reports OK / MODIFIED / MISSING / NEW | any difference |
 

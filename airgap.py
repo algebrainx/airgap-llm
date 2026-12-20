@@ -765,6 +765,12 @@ def _tag(status):
     return "[%s]" % status
 
 
+def exit_code(res, strict=False):
+    """1 when a result FAILs; with strict also when one only WARNs."""
+    bad = ("FAIL", "WARN") if strict else ("FAIL",)
+    return 1 if any(r["status"] in bad for r in res) else 0
+
+
 def cmd_check(args):
     res = check(probe=None if args.no_network else probe_internet)
     if args.json:
@@ -775,7 +781,7 @@ def cmd_check(args):
         counts = {s: sum(1 for r in res if r["status"] == s) for s in ORDER}
         print("\n%d pass, %d info, %d warn, %d fail" % (
             counts["PASS"], counts["INFO"], counts["WARN"], counts["FAIL"]))
-    return 1 if any(r["status"] == "FAIL" for r in res) else 0
+    return exit_code(res, args.strict)
 
 
 def cmd_env(args):
@@ -814,7 +820,7 @@ def cmd_scan(args):
         counts = {s: sum(1 for r in res if r["status"] == s) for s in ORDER}
         print("\n%d files judged: %d pass, %d info, %d warn, %d fail" % (
             len(res), counts["PASS"], counts["INFO"], counts["WARN"], counts["FAIL"]))
-    return 1 if any(r["status"] == "FAIL" for r in res) else 0
+    return exit_code(res, args.strict)
 
 
 def cmd_manifest(args):
@@ -859,6 +865,7 @@ def build_parser():
     c = sub.add_parser("check", help="checklist of offline/telemetry settings")
     c.add_argument("--json", action="store_true")
     c.add_argument("--no-network", action="store_true", help="skip the outbound connection test")
+    c.add_argument("--strict", action="store_true", help="exit 1 on WARN as well as FAIL (for CI)")
     c.set_defaults(func=cmd_check)
 
     e = sub.add_parser("env", help="print commands that set offline/telemetry-off variables")
@@ -872,6 +879,7 @@ def build_parser():
     s = sub.add_parser("scan", help="statically scan model files in DIR")
     s.add_argument("dir")
     s.add_argument("--json", action="store_true")
+    s.add_argument("--strict", action="store_true", help="exit 1 on WARN as well as FAIL (for CI)")
     s.set_defaults(func=cmd_scan)
 
     m = sub.add_parser("manifest", help="write sha256 manifest of DIR")

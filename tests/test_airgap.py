@@ -255,6 +255,20 @@ class TestScanDir(TmpCase):
         self.assertEqual(res["repo/model.onnx"]["status"], "INFO")
         self.assertNotIn("other/tool.py", res)
 
+    def test_strict_fails_on_warn_only(self):
+        make_safetensors(self.p("a.safetensors"))
+        self.write("modeling_x.py", b"print('hi')")  # WARN next to a model file
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(airgap.main(["scan", self.tmp]), 0)
+            self.assertEqual(airgap.main(["scan", self.tmp, "--strict"]), 1)
+
+    def test_exit_code_helper(self):
+        warn = [{"status": "PASS"}, {"status": "WARN"}]
+        self.assertEqual(airgap.exit_code(warn), 0)
+        self.assertEqual(airgap.exit_code(warn, strict=True), 1)
+        self.assertEqual(airgap.exit_code([{"status": "FAIL"}]), 1)
+        self.assertEqual(airgap.exit_code([{"status": "INFO"}], strict=True), 0)
+
     def test_cli_exit_codes_and_json(self):
         make_safetensors(self.p("a.safetensors"))
         buf = io.StringIO()
@@ -431,6 +445,12 @@ class TestEnvAndCheck(unittest.TestCase):
         self.assertEqual(st["WANDB_MODE"], "FAIL")
         self.assertEqual(st["OPENAI_API_KEY"], "WARN")
         self.assertNotIn("sk-secret-123", json.dumps(res))
+
+    def test_check_strict_exit_code(self):
+        with mock.patch.dict(os.environ, {}, clear=True):  # nothing set: WARNs only
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(airgap.main(["check", "--no-network"]), 0)
+                self.assertEqual(airgap.main(["check", "--no-network", "--strict"]), 1)
 
     def test_check_cli_exit_code_with_patched_environ(self):
         with mock.patch.dict(os.environ, {"LANGSMITH_TRACING": "true"}):
